@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="12dp"
+    android:background="@drawable/bg_item_supervisor">
+
+    <TextView
+        android:id="@+id/tvSupervisorName"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textStyle="bold"
+        android:textSize="16sp"
+        android:textColor="@color/black"
+        tools:text="Name: John Doe" />
+
+    <TextView
+        android:id="@+id/tvSupervisorEmail"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        tools:text="Email: john.doe@email.com" />
+
+    <TextView
+        android:id="@+id/tvSupervisorArea"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        tools:text="Area: New York" />
+
+    <TextView
+        android:id="@+id/tvSupervisorPhone"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        tools:text="Phone: 123-456-7890" />
+
+    <TextView
+        android:id="@+id/tvSupervisorStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        tools:text="Status: Active" />
+
+    <TextView
+        android:id="@+id/tvSupervisorId"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        tools:text="ID: sp123" />
+
+    <TextView
+        android:id="@+id/tvSupervisorCode"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        tools:text="Code: abc1234" />
+
+    <TextView
+        android:id="@+id/tvSupervisorCreated"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        tools:text="Created: 2025-09-22" />
+
+    <TextView
+        android:id="@+id/tvSupervisorUpdated"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        tools:text="Updated: 2025-09-22" />
+
+    <TextView
+        android:id="@+id/tvSupervisorLastLogin"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        tools:text="Last Login: 2025-09-22" />
+
+</LinearLayout>

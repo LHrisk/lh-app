@@ -1,0 +1,65 @@
+<resources>
+    <string name="app_name">LH Risk Management Security</string>
+    <!-- TODO: Remove or change this placeholder text -->
+    <string name="hello_blank_fragment">Hello blank fragment</string>
+    <string name="sign_in">Sign In</string>
+    <string name="username">Username</string>
+    <string name="enter_your_email_address">Enter Your Email Address</string>
+    <string name="password">Password</string>
+    <string name="enter_your_password">Enter Your Password</string>
+    <string name="username_and_password_is_required">Username and Password is required</string>
+    <string name="forgot_password">Forget Password</string>
+    <string name="otp_verification">OTP Verification</string>
+    <string name="reset_password">Reset Password</string>
+    <string name="please_enter_your_registered_email_to_get_reset_password_link">Please enter your registered email to get reset password link</string>
+    <string name="email">Email</string>
+    <string name="send_link">Send Link</string>
+    <string name="check_your_email">Check your email</string>
+    <string name="we_have_just_sent_an_otp_code_to_your_email_davidvieira_dseu_com_please_enter_the_code_below_to_confirm">We have just sent an otp code to your email, please enter the code below to confirm</string>
+    <string name="new_password">New Password</string>
+    <string name="must_contain_at_least_6_characters">Must contain at least 6 characters</string>
+    <string name="_1_lowercase_and_1_uppercase_letter">1 lowercase and 1 uppercase letter</string>
+    <string name="special_character">Special character</string>
+    <string name="at_least_1_digit">At least 1 digit</string>
+    <string name="confirm_password">Confirm Password</string>
+    <string name="must_be_same_as_new_password">Must be same as new password</string>
+    <string name="confirm">Confirm</string>
+    <string name="dashboard">Dashboard</string>
+    <string name="settings">Settings</string>
+    <string name="logout">Logout</string>
+    <string name="change_password">Change Password</string>
+    <string name="profile">Profile</string>
+    <string name="are_you_sure_you_want_to_logout">Are you sure you want to logout</string>
+    <string name="cancel">Cancel</string>
+    <string name="log_out">Logout</string>
+    <string name="old_password">Old Password</string>
+    <string name="help">Help</string>
+    <string name="legal_policy">Legal Policy</string>
+    <string name="scan">Scan</string>
+    <string name="building_name_hint">Site Name</string>
+    <string name="add_building_title">Add Site</string>
+    <string name="add">Add</string>
+    <string name="building_added_success">Site added successfully</string>
+    <string name="download_report_title">Download Excel Report</string>
+    <string name="days_back_hint">Days back (1-30)</string>
+    <string name="building_name_optional_hint">Site name (optional)</string>
+    <string name="download">Download</string>
+    <string name="report_saved">Report saved: %1$s</string>
+    <string name="open">Open</string>
+    <string name="no_app_to_open">No app found to open this file</string>
+    <string name="download_area_wise_report">Download Area-wise Report</string>
+    <string name="area_optional_hint">Area / State (optional)</string>
+    <string name="recent_activity">Recent Activity</string>
+    <string name="total_users">Total Users</string>
+    <string name="total_supervisors">Field Officers</string>
+    <string name="total_guards">Supervisors</string>
+    <string name="scans_today">Scans Today</string>
+    <string name="assigned_guards">Assigned Guards</string>
+    <string name="qr_locations">QR Locations</string>
+    <string name="today_scans">Today</string>
+    <string name="this_week_scans">This Week</string>
+    <string name="building_name_required">Site Name Required</string>
+    <string name="show_sites">Show Sites</string>
+
+
+</resources>

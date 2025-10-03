@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:orientation="vertical"
+    android:background="@color/grey2"
+    tools:context=".Fragment.SupervisorDashboardFragment">
+
+    <LinearLayout
+        android:id="@+id/llMain"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_toolbar"
+            android:elevation="@dimen/_1dp"
+            android:orientation="vertical">
+
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="?actionBarSize"
+                android:layout_marginTop="@dimen/_10dp"
+                android:orientation="horizontal"
+                android:layout_marginHorizontal="@dimen/_15dp"
+                android:layout_marginBottom="@dimen/_15dp">
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:id="@+id/ivUserImg"
+                    android:src="@drawable/ic_user_img"
+                    android:foreground="@drawable/rounded_ripple_blue"
+                    android:background="@drawable/bg_circle_stroke_blue"
+                    android:scaleType="centerCrop"
+                    android:visibility="gone"
+                    android:layout_centerVertical="true"
+                    android:layout_alignParentEnd="true"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearance.ImageView"/>
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:id="@+id/ivLogo"
+                    android:src="@drawable/ic_logo"
+                    android:layout_centerVertical="true"
+                    android:layout_alignParentStart="true"/>
+
+
+
+
+            </RelativeLayout>
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:weightSum="2"
+            android:gravity="center"
+            android:layout_marginTop="@dimen/_20dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btn_add_building"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="@dimen/_5dp"
+                android:layout_height="wrap_content"
+                android:paddingVertical="@dimen/_10dp"
+                android:paddingHorizontal="@dimen/_20dp"
+                android:text="@string/add_building_title"
+                android:textSize="@dimen/_16sp"
+                android:gravity="center"
+                android:textStyle="bold"
+                android:textColor="@color/white"
+                android:background="@drawable/bg_button"/>
+
+
+            <TextView
+                android:id="@+id/btnDownloadReport"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="@dimen/_5dp"
+                android:layout_height="wrap_content"
+                android:paddingVertical="@dimen/_10dp"
+                android:paddingHorizontal="@dimen/_20dp"
+                android:text="Download Report"
+                android:textSize="@dimen/_16sp"
+                android:gravity="center"
+                android:textStyle="bold"
+                android:textColor="@color/white"
+                android:background="@drawable/bg_button"/>
+
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:weightSum="2"
+            android:gravity="center"
+            android:layout_marginTop="@dimen/_20dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btn_show_site"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="@dimen/_5dp"
+                android:layout_height="wrap_content"
+                android:paddingVertical="@dimen/_10dp"
+                android:paddingHorizontal="@dimen/_20dp"
+                android:text="@string/show_sites"
+                android:textSize="@dimen/_16sp"
+                android:gravity="center"
+                android:textStyle="bold"
+                android:textColor="@color/white"
+                android:background="@drawable/bg_button"/>
+
+
+            <TextView
+                android:id="@+id/btn_show_gaurds"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="@dimen/_5dp"
+                android:layout_height="wrap_content"
+                android:paddingVertical="@dimen/_10dp"
+                android:paddingHorizontal="@dimen/_20dp"
+                android:text="Show Supervisors"
+                android:textSize="@dimen/_16sp"
+                android:gravity="center"
+                android:textStyle="bold"
+                android:textColor="@color/white"
+                android:background="@drawable/bg_button"/>
+
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/statsRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_margin="@dimen/_12dp"
+            android:weightSum="4">
+
+            <include layout="@layout/view_stat_tile" />
+            <include layout="@layout/view_stat_tile" />
+            <include layout="@layout/view_stat_tile" />
+            <include layout="@layout/view_stat_tile" />
+        </LinearLayout>
+
+        <!-- Recent Activity header -->
+        <TextView
+            android:id="@+id/tvRecentHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/recent_activity"
+            android:textStyle="bold"
+            android:textSize="@dimen/_16sp"
+            android:paddingHorizontal="@dimen/_16dp"
+            android:paddingTop="@dimen/_8dp"
+            android:paddingBottom="@dimen/_4dp"/>
+
+        <!-- Recycler -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvRecent"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:paddingHorizontal="@dimen/_8dp"
+            android:paddingBottom="@dimen/_8dp"
+            tools:listitem="@layout/item_recent_activity"/>
+
+
+    </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/progressBar"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_centerInParent="true"
+        android:visibility="gone" />
+
+
+</RelativeLayout>

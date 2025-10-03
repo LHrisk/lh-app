@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/grey2"
+    tools:context=".Fragment.SettingsFragment">
+
+
+    <include layout="@layout/custom_toolbar_center_title"
+        android:id="@+id/tbSettings" />
+
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginVertical="@dimen/_15dp"
+        android:id="@+id/recyclerView"
+        tools:itemCount="5"
+        tools:listitem="@layout/single_item_settings"/>
+
+
+    <TextView
+        android:id="@+id/tvVersion"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Version 1.0.0"
+        android:layout_marginLeft="25dp"
+        android:textSize="14sp"
+        android:textColor="@color/white"
+        android:textStyle="bold"
+        android:fontFamily="@font/montserrat_medium" />
+
+    <TextView
+        android:id="@+id/tvCopyright"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="© LH Risk Management Security 2025. All Rights Reserved."
+        android:textSize="12sp"
+        android:layout_marginLeft="25dp"
+        android:textColor="@color/white"
+        android:layout_marginBottom="@dimen/_5dp"
+        android:layout_marginTop="4dp"
+
+        android:fontFamily="@font/montserrat_medium" />
+
+
+    <!--    <LinearLayout-->
+    <!--        android:layout_width="match_parent"-->
+    <!--        android:layout_height="match_parent"-->
+    <!--        android:background="@color/black"/>-->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginBottom="52dp"/>
+
+</LinearLayout>
