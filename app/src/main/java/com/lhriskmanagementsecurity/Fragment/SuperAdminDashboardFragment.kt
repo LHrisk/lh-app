@@ -22,7 +22,7 @@ import com.lhriskmanagementsecurity.data.remote.ApiClient
 import com.lhriskmanagementsecurity.data.remote.SuperAdminApi
 import com.lhriskmanagementsecurity.data.repo.SuperAdminRepository
 import com.lhriskmanagementsecurity.databinding.FragmentSuperAdminDashboardBinding
-import com.lhriskmanagementsecurity.ui.adapters.SuperAdminAdapter
+import com.lhriskmanagementsecurity.ui.adapters.*
 import com.lhriskmanagementsecurity.viewmodel.SuperAdminViewModel
 import com.lhriskmanagementsecurity.viewmodel.SuperAdminViewModelFactory
 import kotlinx.coroutines.flow.collectLatest
@@ -47,19 +47,68 @@ class SuperAdminDashboardFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        binding.btnDownloadAreaReport.setOnClickListener {
-            showDownloadDialog()
+
+        // Fetch dashboard data
+        superAdminViewModel.fetchDashboardData()
+
+        // Observe dashboard data and populate UI
+        viewLifecycleOwner.lifecycleScope.launch {
+            superAdminViewModel.dashboard.collectLatest { data ->
+                if (data != null) {
+
+                    // ---- Stats ----
+                    binding.statUsers.tvStatLabel.text = "Users"
+                    binding.statUsers.tvStatValue.text = data.stats.totalUsers.toString()
+
+                    binding.statSupervisors.tvStatLabel.text = "Field Officers"
+                    binding.statSupervisors.tvStatValue.text = data.stats.totalSupervisors.toString()
+
+                    binding.statGuards.tvStatLabel.text = "Supervisors"
+                    binding.statGuards.tvStatValue.text = data.stats.totalGuards.toString()
+
+                    binding.statScans.tvStatLabel.text = "Scans Today"
+                    binding.statScans.tvStatValue.text = data.stats.scansToday.toString()
+
+                    // ---- Recent Activities ----
+                    binding.rvRecentActivities.layoutManager = LinearLayoutManager(requireContext())
+                    binding.rvRecentActivities.adapter = RecentActivityAdapter_2(data.recentActivity)
+
+                    // ---- Stat Click Listeners (Full Detail Dialogs) ----
+                    binding.statUsers.root.setOnClickListener {
+                        showListDialog("All Users", "USERS")
+                    }
+
+                    binding.statSupervisors.root.setOnClickListener {
+                        showListDialog("All Field Officers", "SUPERVISORS")
+                    }
+
+                    binding.statGuards.root.setOnClickListener {
+                        showListDialog("All Supervisors", "GUARDS")
+                    }
+
+                    binding.statScans.root.setOnClickListener {
+                        showListDialog("Recent Scans", "SCANS")
+                    }
+                }
+            }
         }
 
-        binding.btnGetAllAdmins.setOnClickListener {
-            showAllAdminsDialog()
+        // Observe loading
+        viewLifecycleOwner.lifecycleScope.launch {
+            superAdminViewModel.loadingDashboard.collectLatest { loading ->
+                binding.progressBar.isVisible = loading
+            }
         }
 
-        // Observe downloads
+        // Buttons
+        binding.btnDownloadAreaReport.setOnClickListener { showDownloadDialog() }
+        binding.btnGetAllAdmins.setOnClickListener { showAllAdminsDialog() }
+
+        // Observe download events
         viewLifecycleOwner.lifecycleScope.launch {
             superAdminViewModel.downloadState.collectLatest { st ->
                 when (st) {
-                    is SuperAdminViewModel.DownloadState.Idle -> { /* no-op */ }
+                    is SuperAdminViewModel.DownloadState.Idle -> Unit
                     is SuperAdminViewModel.DownloadState.Loading -> setLoading(true)
                     is SuperAdminViewModel.DownloadState.Success -> {
                         setLoading(false)
@@ -81,6 +130,64 @@ class SuperAdminDashboardFragment : Fragment() {
         }
     }
 
+    // =====================================
+    // Dialog to show full data details
+    // =====================================
+    private fun showListDialog(title: String, type: String) {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_admins_list, null)
+        val rvList = dialogView.findViewById<RecyclerView>(R.id.rvAdmins)
+        val progressBar = dialogView.findViewById<ProgressBar>(R.id.progressBarAdmins)
+        progressBar.visibility = View.GONE
+        rvList.layoutManager = LinearLayoutManager(requireContext())
+
+        val data = superAdminViewModel.dashboard.value ?: return
+
+        when (type) {
+            "USERS" -> {
+                rvList.adapter = UserDetailAdapter_2(data.users)
+            }
+
+            "SUPERVISORS" -> {
+                rvList.adapter = UserDetailAdapter_2(
+                    data.supervisors.map {
+                        com.lhriskmanagementsecurity.data.remote.model.User(
+                            name = it.name,
+                            contact = it.contact,
+                            role = "Field Officers",
+                            area = it.area
+                        )
+                    }
+                )
+            }
+
+            "GUARDS" -> {
+                rvList.adapter = UserDetailAdapter_2(
+                    data.guards.map {
+                        com.lhriskmanagementsecurity.data.remote.model.User(
+                            name = it.name,
+                            contact = it.contact,
+                            role = "Supervisors",
+                            area = it.area
+                        )
+                    }
+                )
+            }
+
+            "SCANS" -> {
+                rvList.adapter = RecentActivityDetailAdapter_2(data.recentActivity)
+            }
+        }
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(title)
+            .setView(dialogView)
+            .setPositiveButton("Close", null)
+            .show()
+    }
+
+    // =====================================
+    // Download report
+    // =====================================
     private fun showDownloadDialog() {
         val dialogView = layoutInflater.inflate(R.layout.view_three_inputs_dialog, null)
         val tilDays = dialogView.findViewById<TextInputLayout>(R.id.tilFirst)
@@ -110,6 +217,9 @@ class SuperAdminDashboardFragment : Fragment() {
             .show()
     }
 
+    // =====================================
+    // Helpers
+    // =====================================
     private fun openFile(uri: Uri) {
         val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(
@@ -163,7 +273,12 @@ class SuperAdminDashboardFragment : Fragment() {
             }
         }
 
-        // Fetch admins from API
+        // Fetch admins
         superAdminViewModel.fetchStateAdmins()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 }

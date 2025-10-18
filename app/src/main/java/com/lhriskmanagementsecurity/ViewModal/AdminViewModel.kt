@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import android.net.Uri
 import com.lhriskmanagementsecurity.data.remote.model.GetSupervisorsResponse
+import com.lhriskmanagementsecurity.data.remote.model.QrCodesResponse
 import okhttp3.ResponseBody
 
 class AdminViewModel(
@@ -239,4 +240,77 @@ class AdminViewModel(
     fun resetChangeSupervisorPasswordState() {
         _changeSupervisorPasswordState.value = ChangeSupervisorPasswordState.Idle
     }
+
+    // -------- QR Codes (Admin) --------
+    sealed class QrCodesState {
+        object Idle : QrCodesState()
+        object Loading : QrCodesState()
+        data class Success(val data: QrCodesResponse) : QrCodesState()
+        data class Error(val message: String) : QrCodesState()
+    }
+
+    private val _qrCodesState = MutableStateFlow<QrCodesState>(QrCodesState.Idle)
+    val qrCodesState: StateFlow<QrCodesState> = _qrCodesState
+
+    fun loadQrCodes(site: String? = null) {
+        _qrCodesState.value = QrCodesState.Loading
+        viewModelScope.launch {
+            when (val res = repo.getQrCodes(site)) {
+                is AdminRepository.GetQrCodesResult.Success -> {
+                    _qrCodesState.value = QrCodesState.Success(res.data)
+                }
+                is AdminRepository.GetQrCodesResult.Error -> {
+                    _qrCodesState.value = QrCodesState.Error(res.message.ifBlank { "Failed to load QR codes" })
+                }
+            }
+        }
+    }
+
+    fun resetQrCodesState() {
+        _qrCodesState.value = QrCodesState.Idle
+    }
+
+
+    sealed class CreateQrState {
+        object Idle : CreateQrState()
+        object Loading : CreateQrState()
+        data class Success(val uri: Uri, val fileName: String) : CreateQrState()
+        data class Error(val message: String) : CreateQrState()
+    }
+
+    private val _createQrState = MutableStateFlow<CreateQrState>(CreateQrState.Idle)
+    val createQrState: StateFlow<CreateQrState> = _createQrState
+
+    fun createAdminQrAndSave(
+        site: String,
+        postName: String,
+        saveToDisk: suspend (body: ResponseBody, suggestedName: String) -> Pair<Uri?, String?>
+    ) {
+        if (site.isBlank() || postName.isBlank()) {
+            _createQrState.value = CreateQrState.Error("Both Site and Post name are required")
+            return
+        }
+
+        _createQrState.value = CreateQrState.Loading
+        viewModelScope.launch {
+            when (val res = repo.createAdminQr(site, postName)) {
+                is AdminRepository.CreateQrResult.Success -> {
+                    val suggestedName = "${site}_${postName}_qr.png"
+                    val (uri, finalName) = saveToDisk(res.body, suggestedName)
+                    if (uri != null)
+                        _createQrState.value = CreateQrState.Success(uri, finalName ?: suggestedName)
+                    else
+                        _createQrState.value = CreateQrState.Error("Failed to save QR file")
+                }
+                is AdminRepository.CreateQrResult.Error -> {
+                    _createQrState.value = CreateQrState.Error(res.message)
+                }
+            }
+        }
+    }
+
+    fun resetCreateQrState() {
+        _createQrState.value = CreateQrState.Idle
+    }
+
 }

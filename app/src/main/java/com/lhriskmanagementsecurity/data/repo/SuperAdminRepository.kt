@@ -5,6 +5,7 @@ import com.lhriskmanagementsecurity.data.remote.AddAdminRequest
 import okhttp3.ResponseBody
 import com.lhriskmanagementsecurity.data.remote.SuperAdminApi
 import com.lhriskmanagementsecurity.data.remote.model.ChangePasswordFinalRequest
+import com.lhriskmanagementsecurity.data.remote.model.SuperAdminDashboardResponse
 
 class SuperAdminRepository(private val api: SuperAdminApi) {
 
@@ -26,5 +27,9 @@ class SuperAdminRepository(private val api: SuperAdminApi) {
 
     suspend fun requestPasswordChangeOtp() = api.requestPasswordChangeOtp()
     suspend fun changePassword(body: ChangePasswordFinalRequest) = api.changePassword(body)
+
+    suspend fun getDashboardData(): SuperAdminDashboardResponse {
+        return api.getDashboardData()
+    }
 
 }

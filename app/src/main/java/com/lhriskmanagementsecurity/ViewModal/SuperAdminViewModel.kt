@@ -14,6 +14,7 @@ import com.lhriskmanagementsecurity.data.remote.AddAdminRequest
 import com.lhriskmanagementsecurity.data.remote.AdminInfo
 import com.lhriskmanagementsecurity.data.remote.StateAdmin
 import com.lhriskmanagementsecurity.data.remote.model.ChangePasswordFinalRequest
+import com.lhriskmanagementsecurity.data.remote.model.SuperAdminDashboardResponse
 import com.lhriskmanagementsecurity.data.repo.SuperAdminRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +30,26 @@ class SuperAdminViewModel(private val repo: SuperAdminRepository) : ViewModel() 
 
     private val _loading = MutableStateFlow(false)
     val loading: StateFlow<Boolean> = _loading
+
+    private val _dashboard = MutableStateFlow<SuperAdminDashboardResponse?>(null)
+    val dashboard: StateFlow<SuperAdminDashboardResponse?> = _dashboard
+
+    private val _loadingDashboard = MutableStateFlow(false)
+    val loadingDashboard: StateFlow<Boolean> = _loadingDashboard
+
+    fun fetchDashboardData() {
+        viewModelScope.launch {
+            _loadingDashboard.value = true
+            try {
+                val response = repo.getDashboardData()
+                _dashboard.value = response
+            } catch (e: Exception) {
+                e.printStackTrace()
+            } finally {
+                _loadingDashboard.value = false
+            }
+        }
+    }
 
     // Excel download state
     sealed class DownloadState {

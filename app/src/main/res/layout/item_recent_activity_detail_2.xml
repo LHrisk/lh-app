@@ -1,0 +1,57 @@
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginVertical="4dp"
+    app:cardCornerRadius="10dp"
+    app:cardElevation="2dp"
+    app:strokeColor="@color/grey"
+    app:strokeWidth="1dp">
+
+    <LinearLayout
+        android:orientation="vertical"
+        android:padding="12dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <TextView
+            android:id="@+id/tvScannerName_2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textStyle="bold"
+            android:textSize="16sp"
+            android:text="Kartik (GUARD)" />
+
+        <TextView
+            android:id="@+id/tvSite_2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Site: Google"
+            android:textSize="14sp"
+            android:textColor="@color/grey3" />
+
+        <TextView
+            android:id="@+id/tvQrType_2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="QR Type: REGULAR"
+            android:textSize="14sp"
+            android:textColor="@color/grey3" />
+
+        <TextView
+            android:id="@+id/tvScannedAt_2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Scanned At: 17 Sep 2025, 1:50 PM"
+            android:textSize="14sp"
+            android:textColor="@color/grey3" />
+
+        <TextView
+            android:id="@+id/tvAddress_2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Address: Rajiv Chowk, New Delhi"
+            android:textSize="14sp"
+            android:textColor="@color/grey3" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

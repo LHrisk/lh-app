@@ -28,19 +28,20 @@ import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import com.lhriskmanagementsecurity.Adapter.RecentActivityAdapter
-import com.lhriskmanagementsecurity.Adapter.SupervisorAdapter // NEW
+import com.lhriskmanagementsecurity.Adapter.SupervisorAdapter
 import com.lhriskmanagementsecurity.R
 import com.lhriskmanagementsecurity.ViewModal.AdminViewModel
 import com.lhriskmanagementsecurity.data.remote.AdminApi
 import com.lhriskmanagementsecurity.data.remote.ApiClient
 import com.lhriskmanagementsecurity.data.repo.AdminRepository
+import com.lhriskmanagementsecurity.data.remote.model.AdminDashboardResponse
 import com.lhriskmanagementsecurity.data.remote.model.AdminStatsDto
+import com.lhriskmanagementsecurity.data.remote.model.RecentActivity
+import com.lhriskmanagementsecurity.data.remote.model.User
 import com.lhriskmanagementsecurity.databinding.FragmentAdminDashboardBinding
 import com.lhriskmanagementsecurity.databinding.ViewStatTileBinding
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancel
+import com.lhriskmanagementsecurity.ui.adapters.RecentActivityDetailAdapter_2
+import com.lhriskmanagementsecurity.ui.adapters.UserDetailAdapter_2
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import okhttp3.ResponseBody
@@ -57,7 +58,7 @@ class AdminDashboardFragment : Fragment() {
     }
 
     private lateinit var recentAdapter: RecentActivityAdapter
-    private var supervisorsDialog: AlertDialog? = null // To manage the supervisor dialog state
+    private var supervisorsDialog: AlertDialog? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentAdminDashboardBinding.inflate(inflater, container, false)
@@ -65,10 +66,9 @@ class AdminDashboardFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        // Stats row = 4 tiles in order: total users, supervisors, guards, scans today
         setupStatsTiles()
 
-        // Recycler
+        // ---- Recent Activities ----
         recentAdapter = RecentActivityAdapter()
         binding.rvRecent.apply {
             layoutManager = LinearLayoutManager(requireContext())
@@ -76,13 +76,11 @@ class AdminDashboardFragment : Fragment() {
             addItemDecoration(DividerItemDecoration(requireContext(), DividerItemDecoration.VERTICAL))
         }
 
-        // Button: Area-wise report download
+        // ---- Buttons ----
         binding.btnDownloadAreaReport.setOnClickListener { showDownloadDialog() }
-
-        // NEW: Button to get all supervisors
         binding.btnGetAllSupervisors.setOnClickListener { showSupervisorsDialog() }
 
-        // Observe dashboard
+        // ---- Observe Dashboard ----
         viewLifecycleOwner.lifecycleScope.launch {
             viewModel.dashboardState.collectLatest { st ->
                 when (st) {
@@ -92,6 +90,7 @@ class AdminDashboardFragment : Fragment() {
                         setLoading(false)
                         renderStats(st.data.stats)
                         recentAdapter.submit(st.data.recentActivity)
+                        setupStatClicks(st.data)
                     }
                     is AdminViewModel.DashboardState.Error -> {
                         setLoading(false)
@@ -101,17 +100,19 @@ class AdminDashboardFragment : Fragment() {
             }
         }
 
-        // Observe downloads (reuse from admin VM)
+        // ---- Observe Download ----
         viewLifecycleOwner.lifecycleScope.launch {
             viewModel.downloadState.collectLatest { st ->
                 when (st) {
-                    is AdminViewModel.DownloadState.Idle -> { /* no-op */ }
+                    is AdminViewModel.DownloadState.Idle -> {}
                     is AdminViewModel.DownloadState.Loading -> setLoading(true)
                     is AdminViewModel.DownloadState.Success -> {
                         setLoading(false)
-                        Snackbar.make(binding.root, getString(R.string.report_saved, st.fileName), Snackbar.LENGTH_LONG)
-                            .setAction(R.string.open) { openFile(st.uri) }
-                            .show()
+                        Snackbar.make(
+                            binding.root,
+                            getString(R.string.report_saved, st.fileName),
+                            Snackbar.LENGTH_LONG
+                        ).setAction(R.string.open) { openFile(st.uri) }.show()
                         viewModel.resetDownloadState()
                     }
                     is AdminViewModel.DownloadState.Error -> {
@@ -123,184 +124,148 @@ class AdminDashboardFragment : Fragment() {
             }
         }
 
-        // NEW: Observe GetSupervisorsState
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewModel.getSupervisorsState.collectLatest { state ->
-                supervisorsDialog?.let { dialog ->
-                    when (state) {
-                        is AdminViewModel.GetSupervisorsState.Loading -> {
-                            dialog.findViewById<ProgressBar>(R.id.progressBar)?.isVisible = true
-                            dialog.findViewById<RecyclerView>(R.id.rvSupervisors)?.isVisible = false
-                            dialog.findViewById<TextView>(R.id.tvError)?.isVisible = false
-                        }
-                        is AdminViewModel.GetSupervisorsState.Success -> {
-                            dialog.findViewById<ProgressBar>(R.id.progressBar)?.isVisible = false
-                            val adapter = dialog.findViewById<RecyclerView>(R.id.rvSupervisors)?.adapter as? SupervisorAdapter
-                            adapter?.submitList(state.supervisors.supervisors)
-                            dialog.findViewById<RecyclerView>(R.id.rvSupervisors)?.isVisible = true
-                            if (state.supervisors.supervisors.isEmpty()) {
-                                dialog.findViewById<TextView>(R.id.tvError)?.apply {
-                                    text = "No supervisors found."
-                                    isVisible = true
-                                }
-                            }
-                        }
-                        is AdminViewModel.GetSupervisorsState.Error -> {
-                            dialog.findViewById<ProgressBar>(R.id.progressBar)?.isVisible = false
-                            dialog.findViewById<RecyclerView>(R.id.rvSupervisors)?.isVisible = false
-                            dialog.findViewById<TextView>(R.id.tvError)?.apply {
-                                text = state.message
-                                isVisible = true
-                            }
-                        }
-                        is AdminViewModel.GetSupervisorsState.Idle -> {
-                            // No-op or dismiss if needed
-                        }
-                    }
-                }
-            }
-        }
-
-        // Fetch dashboard data
         viewModel.loadDashboard()
     }
 
-    // ... in AdminDashboardFragment.kt
+    // =====================================
+    // 🔥 Clickable Stat Tiles
+    // =====================================
+    private fun setupStatClicks(data: AdminDashboardResponse) {
+        val tiles = binding.statsRow.children.toList()
 
-    // ... inside the AdminDashboardFragment class
+        // Supervisors list
+        tiles.getOrNull(0)?.setOnClickListener {
+            showUserListDialog("All Field Officers", data.supervisors.map {
+                User(name = it.name, contact = it.contact, role = "Field Officers", area = "")
+            })
+        }
 
-// In AdminDashboardFragment.kt
+        // Guards list
+        tiles.getOrNull(1)?.setOnClickListener {
+            showUserListDialog("All Supervisors", data.guards.map {
+                User(name = it.name, contact = it.contact, role = "Supervisors", area = "")
+            })
+        }
 
-// In AdminDashboardFragment.kt
+        // Scans list
+        tiles.getOrNull(2)?.setOnClickListener {
+            showRecentActivityDialog(data.recentActivity)
+        }
+    }
 
-// In AdminDashboardFragment.kt, replace your existing showSupervisorsDialog() function
-// with this corrected version.
+    // =====================================
+    // 🔥 Dialog for User List (Supervisors/Guards)
+    // =====================================
+    private fun showUserListDialog(title: String, users: List<User>) {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_admins_list, null)
+        val rvList = dialogView.findViewById<RecyclerView>(R.id.rvAdmins)
+        val progressBar = dialogView.findViewById<ProgressBar>(R.id.progressBarAdmins)
 
-// In AdminDashboardFragment.kt, replace your existing showSupervisorsDialog() function
-// with this corrected version.
+        progressBar.isVisible = false
+        rvList.layoutManager = LinearLayoutManager(requireContext())
+        rvList.adapter = UserDetailAdapter_2(users)
 
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(title)
+            .setView(dialogView)
+            .setPositiveButton("Close", null)
+            .show()
+    }
+
+    // =====================================
+    // 🔥 Dialog for Recent Activity List
+    // =====================================
+    private fun showRecentActivityDialog(activityList: List<RecentActivity>) {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_admins_list, null)
+        val rvList = dialogView.findViewById<RecyclerView>(R.id.rvAdmins)
+        val progressBar = dialogView.findViewById<ProgressBar>(R.id.progressBarAdmins)
+
+        progressBar.isVisible = false
+        rvList.layoutManager = LinearLayoutManager(requireContext())
+        rvList.adapter = RecentActivityDetailAdapter_2(activityList)
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Recent Activities")
+            .setView(dialogView)
+            .setPositiveButton("Close", null)
+            .show()
+    }
+
+    // =====================================
+    // Supervisors Dialog (Search)
+    // =====================================
     private fun showSupervisorsDialog() {
         val dialogView = layoutInflater.inflate(R.layout.dialog_supervisors_list, null)
-        val recyclerView = dialogView.findViewById<RecyclerView>(R.id.rvSupervisors)
-        val progressBar = dialogView.findViewById<ProgressBar>(R.id.progressBar)
+        val rv = dialogView.findViewById<RecyclerView>(R.id.rvSupervisors)
+        val progress = dialogView.findViewById<ProgressBar>(R.id.progressBar)
         val tvError = dialogView.findViewById<TextView>(R.id.tvError)
         val etAreaCity = dialogView.findViewById<TextInputEditText>(R.id.etAreaCity)
 
-        val supervisorsAdapter = SupervisorAdapter()
-        recyclerView.layoutManager = LinearLayoutManager(requireContext())
-        recyclerView.adapter = supervisorsAdapter
-        recyclerView.addItemDecoration(DividerItemDecoration(requireContext(), DividerItemDecoration.VERTICAL))
+        val adapter = SupervisorAdapter()
+        rv.layoutManager = LinearLayoutManager(requireContext())
+        rv.adapter = adapter
+        rv.addItemDecoration(DividerItemDecoration(requireContext(), DividerItemDecoration.VERTICAL))
 
-        progressBar.isVisible = false
-        val dialog = MaterialAlertDialogBuilder(requireContext())
+        progress.isVisible = false
+        tvError.isVisible = false
+
+        supervisorsDialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle("All Field Officers")
             .setView(dialogView)
-            .setPositiveButton("Search", null)
-            .setNegativeButton("Cancel") { d, _ -> d.dismiss() }
-            .create()
-
-        val dialogScope = CoroutineScope(Dispatchers.Main + Job())
-
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            .setPositiveButton("Search") { _, _ ->
                 val areaCity = etAreaCity.text?.toString()?.trim().orEmpty().ifBlank { null }
-                viewModel.fetchSupervisors(areaCity = areaCity)
+                viewModel.fetchSupervisors(areaCity)
             }
-        }
-
-        dialogScope.launch {
-            viewModel.getSupervisorsState.collectLatest { state ->
-                when (state) {
-                    is AdminViewModel.GetSupervisorsState.Loading -> {
-                        progressBar.isVisible = true
-                        recyclerView.isVisible = false
-                        tvError.isVisible = false
-                    }
-                    is AdminViewModel.GetSupervisorsState.Success -> {
-                        progressBar.isVisible = false
-                        val supervisors = state.supervisors.supervisors
-                        supervisorsAdapter.submitList(supervisors)
-                        if (supervisors.isEmpty()) {
-                            tvError.apply {
-                                text = "No supervisors found."
-                                isVisible = true
-                            }
-                            recyclerView.isVisible = false
-                        } else {
-                            recyclerView.isVisible = true
-                            tvError.isVisible = false
-                        }
-                    }
-                    is AdminViewModel.GetSupervisorsState.Error -> {
-                        progressBar.isVisible = false
-                        recyclerView.isVisible = false
-                        tvError.apply {
-                            text = state.message
-                            isVisible = true
-                        }
-                        Snackbar.make(binding.root, state.message, Snackbar.LENGTH_LONG).show()
-                    }
-                    is AdminViewModel.GetSupervisorsState.Idle -> {
-                        // Do nothing
-                    }
-                }
-            }
-        }
-
-        dialog.setOnDismissListener {
-            dialogScope.cancel()
-        }
-
-        dialog.show()
-
-        // REMOVED: The initial viewModel.fetchSupervisors() call
+            .setNegativeButton("Close", null)
+            .show()
     }
 
+    // =====================================
+    // Stats Setup
+    // =====================================
     private fun setupStatsTiles() {
-        // We included 4 <include/> view_stat_tile. Bind labels once.
         val labels = listOf(
-            getString(R.string.total_users),
             getString(R.string.total_supervisors),
             getString(R.string.total_guards),
             getString(R.string.scans_today)
         )
-        var idx = 0
-        binding.statsRow.children.forEach { view ->
+        val visibleTiles = binding.statsRow.children.take(labels.size).toList()
+        visibleTiles.forEachIndexed { idx, view ->
             val tileBinding = ViewStatTileBinding.bind(view)
             tileBinding.tvStatLabel.text = labels[idx]
             tileBinding.tvStatValue.text = "—"
-            idx++
         }
+        binding.statsRow.children.drop(labels.size).forEach { it.isVisible = false }
     }
 
     private fun renderStats(stats: AdminStatsDto) {
         val values = listOf(
-            stats.totalUsers,
             stats.totalSupervisors,
             stats.totalGuards,
             stats.scansToday
         ).map { it.toString() }
 
-        var idx = 0
-        binding.statsRow.children.forEach { view ->
+        binding.statsRow.children.take(values.size).forEachIndexed { idx, view ->
             val tileBinding = ViewStatTileBinding.bind(view)
             tileBinding.tvStatValue.text = values[idx]
-            idx++
         }
     }
 
+    // =====================================
+    // Download Area-wise Report
+    // =====================================
     private fun showDownloadDialog() {
         val dialogView = layoutInflater.inflate(R.layout.view_three_inputs_dialog, null)
         val tilDays = dialogView.findViewById<TextInputLayout>(R.id.tilFirst)
         val etDays = dialogView.findViewById<TextInputEditText>(R.id.etFirst)
         val tilArea = dialogView.findViewById<TextInputLayout>(R.id.tilSecond)
         val etArea = dialogView.findViewById<TextInputEditText>(R.id.etSecond)
-        val tilSite = dialogView.findViewById<TextInputLayout>(R.id.tilThird) // Updated to tilSite
-        val etSite = dialogView.findViewById<TextInputEditText>(R.id.etThird) // Updated to etSite
+        val tilSite = dialogView.findViewById<TextInputLayout>(R.id.tilThird)
+        val etSite = dialogView.findViewById<TextInputEditText>(R.id.etThird)
 
         tilDays.hint = getString(R.string.days_back_hint)
         tilArea.hint = getString(R.string.area_optional_hint)
-        tilSite.hint = "Site (optional)" // New hint for the "site" parameter
+        tilSite.hint = "Site (optional)"
         etDays.setText("7")
 
         MaterialAlertDialogBuilder(requireContext())
@@ -309,8 +274,9 @@ class AdminDashboardFragment : Fragment() {
             .setPositiveButton(R.string.download) { dialog, _ ->
                 val days = etDays.text?.toString()?.trim()?.toIntOrNull() ?: 7
                 val area = etArea.text?.toString()?.trim().orEmpty().ifBlank { null }
-                val site = etSite.text?.toString()?.trim().orEmpty().ifBlank { null } // Updated to site
-                viewModel.fetchAreaWiseReportAndSave(days, area, site) { body, suggested -> // Updated call
+                val site = etSite.text?.toString()?.trim().orEmpty().ifBlank { null }
+
+                viewModel.fetchAreaWiseReportAndSave(days, area, site) { body, suggested ->
                     saveExcelToDownloads(body, suggested)
                 }
                 dialog.dismiss()
@@ -318,9 +284,10 @@ class AdminDashboardFragment : Fragment() {
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
-// ... rest of the file remains the same ...
 
-    /** Save to Downloads; return content uri + final name */
+    // =====================================
+    // Helpers
+    // =====================================
     private fun saveExcelToDownloads(body: ResponseBody, suggestedFileName: String): Pair<Uri?, String?> {
         val mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         val fileName = if (suggestedFileName.endsWith(".xlsx", true)) suggestedFileName else "$suggestedFileName.xlsx"
@@ -369,7 +336,7 @@ class AdminDashboardFragment : Fragment() {
 
     override fun onDestroyView() {
         _binding = null
-        super.onDestroyView()
         supervisorsDialog?.dismiss()
+        super.onDestroyView()
     }
 }

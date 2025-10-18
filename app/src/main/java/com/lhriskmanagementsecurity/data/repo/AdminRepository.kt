@@ -6,8 +6,10 @@ import com.lhriskmanagementsecurity.data.remote.AdminApi
 import com.lhriskmanagementsecurity.data.remote.model.AdminDashboardResponse
 import com.lhriskmanagementsecurity.data.remote.model.AddSupervisorRequest
 import com.lhriskmanagementsecurity.data.remote.model.AddSupervisorResponse
+import com.lhriskmanagementsecurity.data.remote.model.CreateQrRequest
 import com.lhriskmanagementsecurity.data.remote.model.DeleteSupervisorResponse
 import com.lhriskmanagementsecurity.data.remote.model.GetSupervisorsResponse
+import com.lhriskmanagementsecurity.data.remote.model.QrCodesResponse
 import okhttp3.ResponseBody
 
 class AdminRepository(
@@ -130,5 +132,39 @@ class AdminRepository(
         }
     } catch (e: Exception) {
         ChangeSupervisorPasswordResult.Error(e.message ?: "Network error")
+    }
+
+    // ---- QR List ----
+    sealed class GetQrCodesResult {
+        data class Success(val data: QrCodesResponse) : GetQrCodesResult()
+        data class Error(val message: String) : GetQrCodesResult()
+    }
+
+    suspend fun getQrCodes(site: String? = null): GetQrCodesResult = try {
+        val res = api.getQrCodes(site)
+        if (res.isSuccessful) {
+            res.body()?.let { GetQrCodesResult.Success(it) } ?: GetQrCodesResult.Error("Empty response")
+        } else {
+            val err = res.errorBody()?.string().orEmpty()
+            GetQrCodesResult.Error(err.ifBlank { "HTTP ${res.code()}" })
+        }
+    } catch (e: Exception) {
+        GetQrCodesResult.Error(e.message ?: "Network error")
+    }
+
+    sealed class CreateQrResult {
+        data class Success(val body: ResponseBody) : CreateQrResult()
+        data class Error(val message: String) : CreateQrResult()
+    }
+
+    suspend fun createAdminQr(site: String, postName: String): CreateQrResult = try {
+        val res = api.createAdminQr(CreateQrRequest(site = site, post_name = postName))
+        if (res.isSuccessful) {
+            res.body()?.let { CreateQrResult.Success(it) } ?: CreateQrResult.Error("Empty file returned")
+        } else {
+            CreateQrResult.Error(res.errorBody()?.string().orEmpty().ifBlank { "HTTP ${res.code()}" })
+        }
+    } catch (e: Exception) {
+        CreateQrResult.Error(e.message ?: "Network error")
     }
 }

@@ -36,5 +36,24 @@
             android:layout_marginTop="4dp"
             android:textSize="12sp"
             android:text="Created At: 2025-09-24T12:20:36.322000" />
+
+        <ImageView
+            android:id="@+id/ivQr"
+            android:layout_width="match_parent"
+            android:layout_height="200dp"
+            android:layout_marginTop="8dp"
+            android:scaleType="fitCenter"
+            android:adjustViewBounds="true"
+            android:background="#F5F5F5" />
+
+        <Button
+            android:id="@+id/btnShare"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Share via WhatsApp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="@color/blue"
+            android:textColor="@android:color/white" />
+
     </LinearLayout>
 </androidx.cardview.widget.CardView>

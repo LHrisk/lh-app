@@ -5,8 +5,10 @@ import ChangePasswordResponse
 import com.lhriskmanagementsecurity.data.remote.model.AddSupervisorRequest
 import com.lhriskmanagementsecurity.data.remote.model.AddSupervisorResponse
 import com.lhriskmanagementsecurity.data.remote.model.AdminDashboardResponse
+import com.lhriskmanagementsecurity.data.remote.model.CreateQrRequest
 import com.lhriskmanagementsecurity.data.remote.model.DeleteSupervisorResponse
 import com.lhriskmanagementsecurity.data.remote.model.GetSupervisorsResponse
+import com.lhriskmanagementsecurity.data.remote.model.QrCodesResponse
 import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
@@ -15,6 +17,7 @@ import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Query
+import retrofit2.http.Streaming
 
 interface AdminApi {
 
@@ -55,4 +58,17 @@ interface AdminApi {
     suspend fun changeSupervisorPassword(
         @Body body: ChangePasswordRequest
     ): Response<ChangePasswordResponse>
+
+    @GET("admin/qr/list")
+    suspend fun getQrCodes(
+        @Query("site") site: String? = null
+    ): Response<QrCodesResponse>
+
+
+    @POST("admin/qr/create")
+    @Streaming
+    suspend fun createAdminQr(
+        @Body body: CreateQrRequest
+    ): Response<ResponseBody>
+
 }

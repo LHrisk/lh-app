@@ -99,6 +99,8 @@ class SettingsFragment : Fragment(){
             settingsList.add(SettingsItem(requireContext().getDrawable(R.drawable.ic_add)!!, "Add Field Officer"))
             settingsList.add(SettingsItem(requireContext().getDrawable(R.drawable.ic_delete)!!, "Delete Field Officer"))
             settingsList.add(SettingsItem(requireContext().getDrawable(R.drawable.ic_pass)!!, "Change Field Officer Password"))
+            settingsList.add(SettingsItem(requireContext().getDrawable(R.drawable.ic_qr)!!, "Create Site QR for field officers"))
+            settingsList.add(SettingsItem(requireContext().getDrawable(R.drawable.ic_qr)!!, "List Site QRs of field officers")) // ✅ NEW
         }
 
 
@@ -141,6 +143,8 @@ class SettingsFragment : Fragment(){
                 "Change Field Officer Password" -> showChangeSupervisorPasswordDialog()
                 "Change Supervisor Password" -> showChangeGuardPasswordDialog()
                 "Change Super Admin Password" -> showChangeSuperAdminPasswordDialog()
+                "Create Site QR for field officers" -> showAdminCreateQrDialog()
+                "List Site QRs of field officers" -> showAdminQrCodeListDialog()
                 "Site QR" -> showCreateQrDialog()
                 "List Site QRs" -> showQrCodeListDialog()
                 getString(R.string.change_password) -> findNavController().navigate(R.id.action_settingsFragment_to_changePasswordFragment)
@@ -154,6 +158,115 @@ class SettingsFragment : Fragment(){
             setHasFixedSize(true)
         }
     }
+
+    private fun showAdminCreateQrDialog() {
+        val dialog = Dialog(requireContext())
+        dialog.setContentView(R.layout.dialog_create_qr)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        val etSite = dialog.findViewById<TextInputEditText>(R.id.etSite)
+        val etPost = dialog.findViewById<TextInputEditText>(R.id.etOrganization) // rename if needed
+        val progress = dialog.findViewById<ProgressBar>(R.id.progressBar)
+        val btnCreate = dialog.findViewById<Button>(R.id.btnCreateQr)
+        val main = dialog.findViewById<LinearLayout>(R.id.llMain)
+
+        btnCreate.setOnClickListener {
+            adminVm.createAdminQrAndSave(
+                site = etSite.text?.toString().orEmpty(),
+                postName = etPost.text?.toString().orEmpty(),
+                saveToDisk = { body, name -> saveQrPngToPictures(body, name) }
+            )
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            adminVm.createQrState.collectLatest { st ->
+                when (st) {
+                    is AdminViewModel.CreateQrState.Loading -> {
+                        progress.visibility = View.VISIBLE
+                        main.alpha = 0.5f
+                        btnCreate.isEnabled = false
+                    }
+                    is AdminViewModel.CreateQrState.Success -> {
+                        progress.visibility = View.GONE
+                        main.alpha = 1f
+                        btnCreate.isEnabled = true
+                        Toast.makeText(requireContext(), "QR saved as ${st.fileName}", Toast.LENGTH_LONG).show()
+                        showQrPreview(st.uri)
+                        adminVm.resetCreateQrState()
+                        dialog.dismiss()
+                    }
+                    is AdminViewModel.CreateQrState.Error -> {
+                        progress.visibility = View.GONE
+                        main.alpha = 1f
+                        btnCreate.isEnabled = true
+                        Toast.makeText(requireContext(), st.message, Toast.LENGTH_LONG).show()
+                    }
+                    else -> Unit
+                }
+            }
+        }
+
+        dialog.show()
+    }
+
+
+    private fun showAdminQrCodeListDialog() {
+        val dialog = Dialog(requireContext(), android.R.style.Theme_Material_Light_NoActionBar_Fullscreen)
+        dialog.setContentView(R.layout.dialog_qr_list)
+
+        val etSite = dialog.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.etSiteFilter)
+        val btnSearch = dialog.findViewById<Button>(R.id.btnSearch)
+        val btnClose = dialog.findViewById<Button>(R.id.btnClose)
+        val progress = dialog.findViewById<ProgressBar>(R.id.progressBar)
+        val recyclerView = dialog.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.rvQrCodes)
+        val mainLayout = dialog.findViewById<LinearLayout>(R.id.llMain)
+
+        val qrCodeAdapter = QrCodeAdapter()
+        recyclerView.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(requireContext())
+        recyclerView.adapter = qrCodeAdapter
+
+        btnClose.setOnClickListener { dialog.dismiss() }
+
+        btnSearch.setOnClickListener {
+            val siteName = etSite.text?.toString().orEmpty()
+            if (siteName.isBlank()) {
+                Toast.makeText(requireContext(), "Enter a site name", Toast.LENGTH_SHORT).show()
+            } else {
+                adminVm.loadQrCodes(siteName)
+            }
+        }
+
+        // Observe Admin QR code state
+        viewLifecycleOwner.lifecycleScope.launch {
+            adminVm.qrCodesState.collectLatest { state ->
+                when (state) {
+                    is AdminViewModel.QrCodesState.Loading -> {
+                        progress.visibility = View.VISIBLE
+                        mainLayout.alpha = 0.5f
+                        btnSearch.isEnabled = false
+                    }
+                    is AdminViewModel.QrCodesState.Success -> {
+                        progress.visibility = View.GONE
+                        mainLayout.alpha = 1f
+                        btnSearch.isEnabled = true
+                        qrCodeAdapter.submitList(state.data.qrCodes)
+                        Toast.makeText(requireContext(), state.data.message, Toast.LENGTH_SHORT).show()
+                    }
+                    is AdminViewModel.QrCodesState.Error -> {
+                        progress.visibility = View.GONE
+                        mainLayout.alpha = 1f
+                        btnSearch.isEnabled = true
+                        qrCodeAdapter.submitList(emptyList())
+                        Toast.makeText(requireContext(), state.message, Toast.LENGTH_LONG).show()
+                    }
+                    else -> Unit
+                }
+            }
+        }
+
+        dialog.show()
+    }
+
 
     private fun showChangeGuardPasswordDialog() {
         val dialog = Dialog(requireContext())
@@ -306,66 +419,63 @@ class SettingsFragment : Fragment(){
         dialog.show()
     }
 
-
     private fun showQrCodeListDialog() {
-        val dialog = Dialog(requireContext())
-        dialog.setContentView(R.layout.dialog_qr_list) // You'll need to create this layout
-        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        val dialog = Dialog(requireContext(), android.R.style.Theme_Material_Light_NoActionBar_Fullscreen)
+        dialog.setContentView(R.layout.dialog_qr_list)
 
-        val etSite = dialog.findViewById<TextInputEditText>(R.id.etSiteFilter)
+        val etSite = dialog.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.etSiteFilter)
         val btnSearch = dialog.findViewById<Button>(R.id.btnSearch)
+        val btnClose = dialog.findViewById<Button>(R.id.btnClose)
         val progress = dialog.findViewById<ProgressBar>(R.id.progressBar)
-        val mainLayout = dialog.findViewById<LinearLayout>(R.id.llMain)
         val recyclerView = dialog.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.rvQrCodes)
+        val mainLayout = dialog.findViewById<LinearLayout>(R.id.llMain)
 
-        // Set up a simple RecyclerView adapter (you'll need to create this)
-        val qrCodeAdapter = QrCodeAdapter() // You will need to create this
-        recyclerView.layoutManager = LinearLayoutManager(requireContext())
+        val qrCodeAdapter = QrCodeAdapter()
+        recyclerView.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(requireContext())
         recyclerView.adapter = qrCodeAdapter
+
+        btnClose.setOnClickListener { dialog.dismiss() }
 
         btnSearch.setOnClickListener {
             val siteName = etSite.text?.toString().orEmpty()
             if (siteName.isBlank()) {
                 Toast.makeText(requireContext(), "Enter a site name", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
+            } else {
+                supervisorVm.loadQrCodes(siteName)
             }
-            supervisorVm.loadQrCodes(siteName)
         }
 
-        // Observe the ViewModel state
+        // Observe changes
         viewLifecycleOwner.lifecycleScope.launch {
             supervisorVm.qrCodesState.collectLatest { state ->
                 when (state) {
                     is SupervisorViewModel.QrCodesState.Loading -> {
-                        progress.isVisible = true
+                        progress.visibility = View.VISIBLE
                         mainLayout.alpha = 0.5f
                         btnSearch.isEnabled = false
                     }
                     is SupervisorViewModel.QrCodesState.Success -> {
-                        progress.isVisible = false
-                        mainLayout.alpha = 1.0f
+                        progress.visibility = View.GONE
+                        mainLayout.alpha = 1f
                         btnSearch.isEnabled = true
                         qrCodeAdapter.submitList(state.data.qrCodes)
                         Toast.makeText(requireContext(), state.data.message, Toast.LENGTH_SHORT).show()
                     }
                     is SupervisorViewModel.QrCodesState.Error -> {
-                        progress.isVisible = false
-                        mainLayout.alpha = 1.0f
+                        progress.visibility = View.GONE
+                        mainLayout.alpha = 1f
                         btnSearch.isEnabled = true
-                        Toast.makeText(requireContext(), state.message, Toast.LENGTH_LONG).show()
                         qrCodeAdapter.submitList(emptyList())
+                        Toast.makeText(requireContext(), state.message, Toast.LENGTH_LONG).show()
                     }
-                    else -> {
-                        progress.isVisible = false
-                        mainLayout.alpha = 1.0f
-                        btnSearch.isEnabled = true
-                    }
+                    else -> Unit
                 }
             }
         }
 
         dialog.show()
     }
+
 
     private fun showCreateQrDialog() {
         val dialog = Dialog(requireContext())

@@ -5,6 +5,7 @@ import ChangePasswordResponse
 import com.lhriskmanagementsecurity.data.remote.model.ChangePasswordFinalRequest
 import com.lhriskmanagementsecurity.data.remote.model.ChangePasswordFinalResponse
 import com.lhriskmanagementsecurity.data.remote.model.RequestOtpResponse
+import com.lhriskmanagementsecurity.data.remote.model.SuperAdminDashboardResponse
 import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -44,4 +45,8 @@ interface SuperAdminApi {
 
     @PUT("super-admin/change-password")
     suspend fun changePassword(@Body body: ChangePasswordFinalRequest): ChangePasswordFinalResponse
+
+    @GET("super-admin/dashboard")
+    suspend fun getDashboardData(): SuperAdminDashboardResponse
+
 }
