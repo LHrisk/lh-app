@@ -2,9 +2,12 @@ package com.lhriskmanagementsecurity.data.remote
 
 import ChangePasswordRequest
 import ChangePasswordResponse
+import WeatherForecastRequest
+import WeatherForecastResponse
 import com.lhriskmanagementsecurity.data.remote.model.ChangePasswordFinalRequest
 import com.lhriskmanagementsecurity.data.remote.model.ChangePasswordFinalResponse
 import com.lhriskmanagementsecurity.data.remote.model.RequestOtpResponse
+import com.lhriskmanagementsecurity.data.remote.model.SiteIntelligenceResponse
 import com.lhriskmanagementsecurity.data.remote.model.SuperAdminDashboardResponse
 import okhttp3.ResponseBody
 import retrofit2.http.Body
@@ -48,5 +51,14 @@ interface SuperAdminApi {
 
     @GET("super-admin/dashboard")
     suspend fun getDashboardData(): SuperAdminDashboardResponse
+
+    @POST("super-admin/weather-forecast")
+    suspend fun getWeatherForecast(
+        @Body body: WeatherForecastRequest
+    ): WeatherForecastResponse
+
+    @POST("/super-admin/site-news-intelligence")
+    suspend fun fetchSiteIntelligence(@Body params: Map<String, String>): SiteIntelligenceResponse
+
 
 }

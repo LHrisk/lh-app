@@ -11,7 +11,7 @@ import android.util.Log
 
 object ApiClient {
 
-    private const val BASE_URL = "https://lhrm-app.onrender.com/"
+    private const val BASE_URL = "https://guard-hz15.onrender.com/"
 
     private val logging = HttpLoggingInterceptor().apply {
         level = HttpLoggingInterceptor.Level.BODY
@@ -29,6 +29,7 @@ object ApiClient {
         }
         chain.proceed(builder.build())
     }
+
 
     private val okHttp = OkHttpClient.Builder()
         .addInterceptor(authInterceptor)

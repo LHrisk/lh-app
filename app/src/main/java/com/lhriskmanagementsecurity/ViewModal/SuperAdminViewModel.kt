@@ -1,6 +1,7 @@
 package com.lhriskmanagementsecurity.viewmodel
 
 import ChangePasswordRequest
+import WeatherForecastResponse
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
@@ -14,10 +15,12 @@ import com.lhriskmanagementsecurity.data.remote.AddAdminRequest
 import com.lhriskmanagementsecurity.data.remote.AdminInfo
 import com.lhriskmanagementsecurity.data.remote.StateAdmin
 import com.lhriskmanagementsecurity.data.remote.model.ChangePasswordFinalRequest
+import com.lhriskmanagementsecurity.data.remote.model.SiteIntelligenceResponse
 import com.lhriskmanagementsecurity.data.remote.model.SuperAdminDashboardResponse
 import com.lhriskmanagementsecurity.data.repo.SuperAdminRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import okhttp3.ResponseBody
 import java.io.File
@@ -285,5 +288,59 @@ class SuperAdminViewModel(private val repo: SuperAdminRepository) : ViewModel() 
     fun resetFinalChangePasswordState() {
         _finalChangePasswordState.value = FinalChangePasswordState.Idle
     }
+
+    sealed class WeatherForecastState {
+        object Idle : WeatherForecastState()
+        object Loading : WeatherForecastState()
+        data class Success(val data: WeatherForecastResponse) : WeatherForecastState()
+        data class Error(val message: String) : WeatherForecastState()
+    }
+
+    private val _weatherForecastState = MutableStateFlow<WeatherForecastState>(WeatherForecastState.Idle)
+    val weatherForecastState: StateFlow<WeatherForecastState> = _weatherForecastState
+
+    fun fetchWeatherForecast(site: String, location: String, date: String) {
+        viewModelScope.launch {
+            _weatherForecastState.value = WeatherForecastState.Loading
+            try {
+                val response = repo.getWeatherForecast(site, location, date)
+                _weatherForecastState.value = WeatherForecastState.Success(response)
+            } catch (e: Exception) {
+                e.printStackTrace()
+                _weatherForecastState.value = WeatherForecastState.Error("Failed to get forecast")
+            }
+        }
+    }
+
+    fun resetWeatherForecastState() {
+        _weatherForecastState.value = WeatherForecastState.Idle
+    }
+
+    sealed class SiteIntelligenceState {
+        object Idle : SiteIntelligenceState()
+        object Loading : SiteIntelligenceState()
+        data class Success(val data: SiteIntelligenceResponse) : SiteIntelligenceState()
+        data class Error(val message: String) : SiteIntelligenceState()
+    }
+
+    private val _siteIntelligenceState = MutableStateFlow<SiteIntelligenceState>(SiteIntelligenceState.Idle)
+    val siteIntelligenceState = _siteIntelligenceState.asStateFlow()
+
+    fun fetchSiteNewsIntelligence(site: String, location: String) {
+        viewModelScope.launch {
+            try {
+                _siteIntelligenceState.value = SiteIntelligenceState.Loading
+                val response = repo.fetchSiteIntelligence(site, location)
+                _siteIntelligenceState.value = SiteIntelligenceState.Success(response)
+            } catch (e: Exception) {
+                _siteIntelligenceState.value = SiteIntelligenceState.Error(e.message ?: "Error fetching intelligence")
+            }
+        }
+    }
+
+    fun resetSiteIntelligenceState() {
+        _siteIntelligenceState.value = SiteIntelligenceState.Idle
+    }
+
 
 }

@@ -60,6 +60,8 @@
     <string name="this_week_scans">This Week</string>
     <string name="building_name_required">Site Name Required</string>
     <string name="show_sites">Show Sites</string>
+    <string name="weather_forecast">Weather Forecast</string>
+    <string name="site_news_intelligence">Site News Intelligence</string>
 
 
 </resources>
