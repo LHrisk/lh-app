@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:background="@color/grey2"
     android:layout_height="match_parent">
@@ -13,10 +12,44 @@
         android:orientation="vertical"
         android:gravity="center">
 
+        <!-- LOGIN TYPE TABS -->
+        <LinearLayout
+            android:id="@+id/loginTypeSwitcher"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:layout_marginTop="@dimen/_20dp">
+
+            <TextView
+                android:id="@+id/tabAdmin"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Admin / Staff"
+                android:textSize="@dimen/_18sp"
+                android:padding="@dimen/_12dp"
+                android:textColor="@color/white"
+                android:background="@drawable/tab_selected_background"
+                android:fontFamily="@font/domine_bold" />
+
+            <TextView
+                android:id="@+id/tabGuard"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Guard"
+                android:textSize="@dimen/_18sp"
+                android:padding="@dimen/_12dp"
+                android:textColor="@color/et_stroke_grey"
+                android:layout_marginStart="@dimen/_10dp"
+                android:background="@drawable/tab_unselected_background"
+                android:fontFamily="@font/domine_bold" />
+        </LinearLayout>
+
         <ImageView
             android:layout_width="@dimen/_100dp"
             android:layout_height="@dimen/_100dp"
-            android:src="@drawable/logo"/>
+            android:src="@drawable/logo"
+            android:layout_marginTop="@dimen/_20dp" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -26,27 +59,30 @@
             android:fontFamily="@font/domine_bold"
             android:layout_marginTop="@dimen/_10dp"
             android:layout_marginBottom="@dimen/_30dp"
-            android:textSize="@dimen/_22sp"/>
+            android:textSize="@dimen/_22sp" />
 
+        <!-- EMAIL / NAME INPUT -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/_30dp"
             android:layout_marginBottom="@dimen/_10dp"
             android:orientation="vertical">
+
             <TextView
+                android:id="@+id/tvLabelEmail"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/username"
                 android:textColor="@color/white"
                 android:fontFamily="@font/domine_bold"
                 android:layout_marginBottom="@dimen/_10dp"
-                android:textSize="@dimen/_16sp"/>
+                android:textSize="@dimen/_16sp" />
 
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilEmail"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:id="@+id/tilEmail"
                 app:boxStrokeErrorColor="@color/red"
                 app:hintEnabled="false"
                 app:startIconDrawable="@drawable/ic_email"
@@ -54,9 +90,9 @@
                 style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
 
                 <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etUserEmail"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:id="@+id/etUserEmail"
                     android:background="@drawable/edit_text_grey_bg"
                     android:ellipsize="end"
                     android:singleLine="true"
@@ -65,12 +101,56 @@
                     android:fontFamily="@font/montserrat_medium"
                     android:textColor="@color/white"
                     android:textColorHint="@color/et_stroke_grey" />
-
             </com.google.android.material.textfield.TextInputLayout>
 
         </LinearLayout>
 
+        <!-- PHONE FIELD (GUARD MODE ONLY) -->
+        <LinearLayout
+            android:id="@+id/phoneLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/_30dp"
+            android:layout_marginBottom="@dimen/_10dp"
+            android:orientation="vertical"
+            android:visibility="gone">
 
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Phone Number"
+                android:textColor="@color/white"
+                android:fontFamily="@font/domine_bold"
+                android:layout_marginBottom="@dimen/_10dp"
+                android:textSize="@dimen/_16sp" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilPhone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:boxStrokeErrorColor="@color/red"
+                app:hintEnabled="false"
+                app:startIconDrawable="@drawable/ic_email"
+                app:startIconTint="@color/et_stroke_grey"
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etPhone"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/edit_text_grey_bg"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:hint="@string/enter_your_phone_number"
+                    android:drawablePadding="-10dp"
+                    android:fontFamily="@font/montserrat_medium"
+                    android:textColor="@color/white"
+                    android:textColorHint="@color/et_stroke_grey" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+        </LinearLayout>
+
+        <!-- PASSWORD -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -85,29 +165,24 @@
                 android:textColor="@color/white"
                 android:fontFamily="@font/domine_bold"
                 android:layout_marginBottom="@dimen/_10dp"
-                android:textSize="@dimen/_16sp"/>
+                android:textSize="@dimen/_16sp" />
 
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilPass"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:id="@+id/tilPass"
                 app:boxStrokeErrorColor="@color/red"
                 app:hintEnabled="false"
                 app:passwordToggleEnabled="true"
                 app:passwordToggleDrawable="@drawable/toggle_password"
-                app:passwordToggleTint="@color/et_stroke_grey"
                 app:startIconDrawable="@drawable/ic_password"
                 app:startIconTint="@color/et_stroke_grey"
                 style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
 
-                <!--            <RelativeLayout-->
-                <!--                android:layout_width="match_parent"-->
-                <!--                android:layout_height="wrap_content">-->
-
                 <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etUserPass"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:id="@+id/etUserPass"
                     android:background="@drawable/edit_text_grey_bg"
                     android:ellipsize="end"
                     android:singleLine="true"
@@ -117,46 +192,14 @@
                     android:fontFamily="@font/montserrat_medium"
                     android:textColor="@color/white"
                     android:textColorHint="@color/et_stroke_grey" />
-
-                <!--            </RelativeLayout>-->
-
             </com.google.android.material.textfield.TextInputLayout>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:id="@+id/username_pass_err_msg"
-                android:drawablePadding="@dimen/_5dp"
-                android:text="@string/username_and_password_is_required"
-                android:textColor="@color/dark_red"
-                android:textSize="@dimen/_12sp"
-                android:visibility="gone"
-                android:fontFamily="@font/montserrat_medium"
-                android:layout_marginTop="@dimen/_8dp"
-                app:drawableStartCompat="@drawable/ic_alert" />
-
 
         </LinearLayout>
 
-
-        <TextView
-            android:visibility="gone"
-            android:id="@+id/txt_reset_password"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/forgot_password"
-            android:fontFamily="@font/montserrat_medium"
-            android:textColor="@color/hint_blue"
-            android:layout_gravity="start"
-            android:textStyle="bold"
-            android:layout_marginTop="@dimen/_8dp"
-            android:textSize="@dimen/_14sp"
-            android:layout_marginHorizontal="@dimen/_30dp"/>
-
         <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnLogin"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:id="@+id/btnLogin"
             android:background="@drawable/rounded_btn_bg"
             android:backgroundTint="@color/dark_blue"
             android:layout_marginHorizontal="@dimen/_30dp"
@@ -165,7 +208,7 @@
             android:textColor="@color/white"
             android:textAllCaps="false"
             android:textStyle="bold"
-            android:fontFamily="@font/montserrat_medium"/>
+            android:fontFamily="@font/montserrat_medium" />
 
     </LinearLayout>
 
@@ -175,7 +218,6 @@
         android:layout_width="50dp"
         android:layout_height="50dp"
         android:layout_centerInParent="true"
-        android:visibility="gone"/>
-
+        android:visibility="gone" />
 
 </RelativeLayout>

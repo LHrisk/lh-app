@@ -1,18 +1,21 @@
 package com.lhriskmanagementsecurity.Adapter
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
-import com.lhriskmanagementsecurity.data.remote.model.SupervisorDto2 // Use SupervisorDto2
-import com.lhriskmanagementsecurity.databinding.ItemSupervisorBinding // Your item layout binding
+import com.lhriskmanagementsecurity.data.remote.model.SupervisorDto2
+import com.lhriskmanagementsecurity.databinding.ItemSupervisorBinding
 
 class SupervisorAdapter(
-    private val supervisors: MutableList<SupervisorDto2> = mutableListOf() // Use SupervisorDto2
+    private val onClick: (SupervisorDto2) -> Unit
 ) : RecyclerView.Adapter<SupervisorAdapter.SupervisorViewHolder>() {
 
-    fun submitList(list: List<SupervisorDto2>) { // Use SupervisorDto2
+    private val supervisors = mutableListOf<SupervisorDto2>()
+
+    fun submitList(list: List<SupervisorDto2>?) {
         supervisors.clear()
-        supervisors.addAll(list)
+        if (list != null) supervisors.addAll(list)
         notifyDataSetChanged()
     }
 
@@ -24,25 +27,30 @@ class SupervisorAdapter(
     }
 
     override fun onBindViewHolder(holder: SupervisorViewHolder, position: Int) {
-        val supervisor = supervisors[position]
-        holder.bind(supervisor)
+        holder.bind(supervisors[position])
     }
 
     override fun getItemCount(): Int = supervisors.size
 
     inner class SupervisorViewHolder(private val binding: ItemSupervisorBinding) :
         RecyclerView.ViewHolder(binding.root) {
-        fun bind(supervisor: SupervisorDto2) { // Use SupervisorDto2
-            binding.tvSupervisorName.text = "Name: ${supervisor.name}"
-            binding.tvSupervisorEmail.text = "Email: ${supervisor.email}"
-            binding.tvSupervisorArea.text = "Area: ${supervisor.areaCity}"
-            binding.tvSupervisorPhone.text = "Phone: ${supervisor.phone ?: "N/A"}"
-            binding.tvSupervisorStatus.text = "Status: ${if (supervisor.isActive) "Active" else "Inactive"}"
-            binding.tvSupervisorId.text = "ID: ${supervisor.id}"
-            binding.tvSupervisorCode.text = "Code: ${supervisor.code ?: "N/A"}"
-            binding.tvSupervisorCreated.text = "Created: ${supervisor.createdAt}"
-            binding.tvSupervisorUpdated.text = "Updated: ${supervisor.updatedAt}"
-            binding.tvSupervisorLastLogin.text = "Last Login: ${supervisor.lastLogin ?: "N/A"}"
+
+        fun bind(supervisor: SupervisorDto2) {
+            // adapt field names to your model
+            binding.tvSupervisorName.text = supervisor.name ?: supervisor.name ?: "—"
+            binding.tvSupervisorEmail.text = supervisor.email ?: "N/A"
+            binding.tvSupervisorArea.text = supervisor.areaCity ?: supervisor.areaCity ?: "—"
+            binding.tvSupervisorPhone.text = supervisor.phone ?: "N/A"
+            binding.tvSupervisorId.text = supervisor.id ?: supervisor.id ?: "—"
+
+            // other optional fields if present
+            binding.tvSupervisorStatus.text = if (supervisor.isActive == true) "Active" else "Inactive"
+            binding.tvSupervisorCode.text = supervisor.code ?: "N/A"
+            binding.tvSupervisorCreated.text = supervisor.createdAt ?: supervisor.createdAt ?: "N/A"
+            binding.tvSupervisorUpdated.text = supervisor.updatedAt ?: supervisor.updatedAt ?: "N/A"
+            binding.tvSupervisorLastLogin.text = supervisor.lastLogin ?: supervisor.lastLogin ?: "N/A"
+
+            binding.root.setOnClickListener { onClick(supervisor) }
         }
     }
 }

@@ -39,6 +39,7 @@ import com.lhriskmanagementsecurity.data.remote.SupervisorApi
 import com.lhriskmanagementsecurity.data.repo.SuperAdminRepository
 import com.lhriskmanagementsecurity.data.repo.SupervisorRepository
 import com.lhriskmanagementsecurity.databinding.FragmentSettingsBinding
+import com.lhriskmanagementsecurity.tracking.LocationService
 import com.lhriskmanagementsecurity.viewmodel.SuperAdminViewModel
 import com.lhriskmanagementsecurity.viewmodel.SuperAdminViewModelFactory
 import kotlinx.coroutines.flow.collectLatest
@@ -968,14 +969,19 @@ class SettingsFragment : Fragment(){
         btnCancel.setOnClickListener { dialog.dismiss() }
 
         btnLogout.setOnClickListener {
+            // Stop live tracking service
+            val intent = Intent(requireContext(), LocationService::class.java)
+            requireContext().stopService(intent)
+
             TokenManager.clear()
-            val intent = Intent(requireContext(), LoginActivity::class.java).apply {
+            val i = Intent(requireContext(), LoginActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             }
-            startActivity(intent)
+            startActivity(i)
             requireActivity().finish()
             dialog.dismiss()
         }
+
         dialog.show()
     }
 
