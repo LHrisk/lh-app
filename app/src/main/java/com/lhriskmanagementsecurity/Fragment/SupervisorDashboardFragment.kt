@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -28,11 +29,16 @@ import com.lhriskmanagementsecurity.Adapter.SupervisorRecentAdapter
 import com.lhriskmanagementsecurity.R
 import com.lhriskmanagementsecurity.ViewModal.SupervisorViewModel
 import com.lhriskmanagementsecurity.ViewModal.SupervisorViewModelFactory
+import com.lhriskmanagementsecurity.ViewModal.TrackingViewModel
+import com.lhriskmanagementsecurity.ViewModal.TrackingViewModelFactory
+import com.lhriskmanagementsecurity.auth.TokenManager
 import com.lhriskmanagementsecurity.data.remote.ApiClient
 import com.lhriskmanagementsecurity.data.remote.SupervisorApi
+import com.lhriskmanagementsecurity.data.remote.TrackingApi
 import com.lhriskmanagementsecurity.data.remote.model.Guard
 import com.lhriskmanagementsecurity.data.repo.SupervisorRepository
 import com.lhriskmanagementsecurity.data.remote.model.SupervisorStatsDto
+import com.lhriskmanagementsecurity.data.repo.TrackingRepository
 import com.lhriskmanagementsecurity.databinding.DialogGuardListBinding
 import com.lhriskmanagementsecurity.databinding.DialogSiteListBinding
 import com.lhriskmanagementsecurity.databinding.FragmentSupervisorDashboardBinding
@@ -42,6 +48,14 @@ import kotlinx.coroutines.launch
 import okhttp3.ResponseBody
 import java.io.File
 import java.io.FileOutputStream
+import com.google.android.gms.location.*
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.app.ActivityCompat
+import com.lhriskmanagementsecurity.data.remote.model.CurrentStatusResponse
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+
 
 class SupervisorDashboardFragment : Fragment() {
 
@@ -50,13 +64,22 @@ class SupervisorDashboardFragment : Fragment() {
     private lateinit var siteAdapter: SiteAdapter
     private lateinit var guardsAdapter: GuardsAdapter
 
-
+    private lateinit var fusedLocationClient: FusedLocationProviderClient
+    private var locationJob: Job? = null
 
     private val viewModel: SupervisorViewModel by viewModels {
         SupervisorViewModelFactory(
             SupervisorRepository(ApiClient.create(SupervisorApi::class.java))
         )
     }
+
+    private val trackingViewModel: TrackingViewModel by viewModels {
+        TrackingViewModelFactory(
+            TrackingRepository(ApiClient.create(TrackingApi::class.java))
+        )
+    }
+
+
 
     private lateinit var recentAdapter: SupervisorRecentAdapter
 
@@ -71,6 +94,9 @@ class SupervisorDashboardFragment : Fragment() {
         binding.btnDownloadReport.setOnClickListener { showDownloadDialog() }
         binding.btnShowSite.setOnClickListener { viewModel.loadSites() }
         binding.btnShowGaurds.setOnClickListener { viewModel.loadGuards() }
+        binding.btnGetCurrentStatus.setOnClickListener {
+            trackingViewModel.getCurrentStatus()
+        }
 
         // Stats tiles (labels)
         setupStatsTiles()
@@ -85,6 +111,48 @@ class SupervisorDashboardFragment : Fragment() {
 
         // Initialize the new guards adapter
         guardsAdapter = GuardsAdapter()
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            trackingViewModel.currentStatusState.collectLatest { st ->
+                when (st) {
+                    is TrackingViewModel.CurrentStatusState.Idle -> {}
+                    is TrackingViewModel.CurrentStatusState.Loading -> setLoading(true)
+                    is TrackingViewModel.CurrentStatusState.Success -> {
+                        setLoading(false)
+                        showCurrentStatusDialog(st.data)
+                    }
+                    is TrackingViewModel.CurrentStatusState.Error -> {
+                        setLoading(false)
+                        Snackbar.make(binding.root, st.message, Snackbar.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
+
+
+        //location
+
+        fusedLocationClient = LocationServices.getFusedLocationProviderClient(requireContext())
+
+        startLocationUpdates()   // 🔥 auto-start location updates
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            trackingViewModel.locationState.collectLatest { st ->
+                when (st) {
+                    is TrackingViewModel.LocationState.Idle -> {}
+                    is TrackingViewModel.LocationState.Loading -> setLoading(true)
+                    is TrackingViewModel.LocationState.Success -> {
+                        setLoading(false)
+                        Snackbar.make(binding.root, st.message, Snackbar.LENGTH_LONG).show()
+                    }
+                    is TrackingViewModel.LocationState.Error -> {
+                        setLoading(false)
+                        Snackbar.make(binding.root, st.message, Snackbar.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
+
 
         // Observe the guards state
         viewLifecycleOwner.lifecycleScope.launch {
@@ -224,6 +292,7 @@ class SupervisorDashboardFragment : Fragment() {
 
         // Kick off dashboard load
         viewModel.loadDashboard()
+
     }
 
     // Add a new method to show the dialog with guards
@@ -391,7 +460,77 @@ class SupervisorDashboardFragment : Fragment() {
             .show()
     }
 
+    private fun startLocationUpdates() {
+        locationJob?.cancel()
+
+        locationJob = viewLifecycleOwner.lifecycleScope.launch {
+            while (true) {
+
+                if (ActivityCompat.checkSelfPermission(
+                        requireContext(),
+                        Manifest.permission.ACCESS_FINE_LOCATION
+                    ) != PackageManager.PERMISSION_GRANTED &&
+                    ActivityCompat.checkSelfPermission(
+                        requireContext(),
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    ActivityCompat.requestPermissions(
+                        requireActivity(),
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                        ),
+                        1001
+                    )
+                    return@launch
+                }
+
+                fusedLocationClient.lastLocation.addOnSuccessListener { loc ->
+                    if (loc != null) {
+                        trackingViewModel.updateLocation(loc.latitude, loc.longitude)
+                        Log.d("LOCATION_UPDATE", "Sent: ${loc.latitude}, ${loc.longitude}")
+                    }
+                }
+
+                delay(30000) // ⏱ send every 30 seconds
+            }
+        }
+    }
+
+    private fun showCurrentStatusDialog(data: CurrentStatusResponse) {
+        val active = if (data.current_status.active_sites.isEmpty())
+            "No active sites"
+        else
+            data.current_status.active_sites.joinToString(", ")
+
+        val lastLat = data.current_status.coordinates.lat
+        val lastLng = data.current_status.coordinates.lng
+
+        val message = """
+        Supervisor: ${data.supervisor_name}
+        
+        🟩 Active Sites:
+        $active
+        
+        📍 Last Location:
+        Lat: $lastLat
+        Lng: $lastLng
+        
+        ⏱ Last Updated:
+        ${data.current_status.timestamp}
+    """.trimIndent()
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Current Status")
+            .setMessage(message)
+            .setPositiveButton("OK", null)
+            .show()
+    }
+
+
     override fun onDestroyView() {
+        locationJob?.cancel()
         _binding = null
         super.onDestroyView()
     }

@@ -17,8 +17,13 @@ import com.lhriskmanagementsecurity.Activity.MainActivity
 import com.lhriskmanagementsecurity.R
 import com.lhriskmanagementsecurity.ViewModal.LoginViewModal
 import com.lhriskmanagementsecurity.ViewModal.LoginViewModelFactory
+import com.lhriskmanagementsecurity.ViewModal.TrackingViewModel
+import com.lhriskmanagementsecurity.ViewModal.TrackingViewModelFactory
 import com.lhriskmanagementsecurity.auth.TokenManager
+import com.lhriskmanagementsecurity.data.remote.ApiClient
+import com.lhriskmanagementsecurity.data.remote.TrackingApi
 import com.lhriskmanagementsecurity.data.repo.AuthRepository
+import com.lhriskmanagementsecurity.data.repo.TrackingRepository
 import com.lhriskmanagementsecurity.databinding.FragmentLoginBinding
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -108,6 +113,18 @@ class LoginFragment : Fragment() {
 
                         // ✅ Save tokens
                         TokenManager.saveTokens(access, refresh)
+
+                        // ✔ Get FCM token
+                        val fcmToken = TokenManager.getFcmToken()
+
+                        if (!fcmToken.isNullOrBlank()) {
+                            val trackingVM = TrackingViewModelFactory(
+                                TrackingRepository(ApiClient.create(TrackingApi::class.java))
+                            ).create(TrackingViewModel::class.java)
+
+                            trackingVM.registerFcmToken(fcmToken)
+                        }
+
 
                         // ✅ Save roles (GuardDto.role is a String; wrap as list)
                         val roleStr = state.token.user?.role

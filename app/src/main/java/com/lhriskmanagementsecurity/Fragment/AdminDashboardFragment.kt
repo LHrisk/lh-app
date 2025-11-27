@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -29,15 +30,25 @@ import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import com.lhriskmanagementsecurity.Adapter.RecentActivityAdapter
 import com.lhriskmanagementsecurity.Adapter.SupervisorAdapter
+import com.lhriskmanagementsecurity.Adapter.SupervisorHistoryAdapter
+import com.lhriskmanagementsecurity.Adapter.SupervisorTrackingAdapter
 import com.lhriskmanagementsecurity.R
 import com.lhriskmanagementsecurity.ViewModal.AdminViewModel
+import com.lhriskmanagementsecurity.ViewModal.TrackingViewModel
+import com.lhriskmanagementsecurity.ViewModal.TrackingViewModelFactory
+import com.lhriskmanagementsecurity.auth.TokenManager
 import com.lhriskmanagementsecurity.data.remote.AdminApi
 import com.lhriskmanagementsecurity.data.remote.ApiClient
+import com.lhriskmanagementsecurity.data.remote.TrackingApi
 import com.lhriskmanagementsecurity.data.repo.AdminRepository
 import com.lhriskmanagementsecurity.data.remote.model.AdminDashboardResponse
 import com.lhriskmanagementsecurity.data.remote.model.AdminStatsDto
+import com.lhriskmanagementsecurity.data.remote.model.AllSupervisorsTrackingResponse
 import com.lhriskmanagementsecurity.data.remote.model.RecentActivity
+import com.lhriskmanagementsecurity.data.remote.model.SupervisorHistoryResponse
+import com.lhriskmanagementsecurity.data.remote.model.SupervisorTrackingItem
 import com.lhriskmanagementsecurity.data.remote.model.User
+import com.lhriskmanagementsecurity.data.repo.TrackingRepository
 import com.lhriskmanagementsecurity.databinding.FragmentAdminDashboardBinding
 import com.lhriskmanagementsecurity.databinding.ViewStatTileBinding
 import com.lhriskmanagementsecurity.ui.adapters.RecentActivityDetailAdapter_2
@@ -60,6 +71,12 @@ class AdminDashboardFragment : Fragment() {
     private lateinit var recentAdapter: RecentActivityAdapter
     private var supervisorsDialog: AlertDialog? = null
 
+    private val trackingViewModel: TrackingViewModel by viewModels {
+        TrackingViewModelFactory(
+            TrackingRepository(ApiClient.create(TrackingApi::class.java))
+        )
+    }
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentAdminDashboardBinding.inflate(inflater, container, false)
         return binding.root
@@ -79,6 +96,71 @@ class AdminDashboardFragment : Fragment() {
         // ---- Buttons ----
         binding.btnDownloadAreaReport.setOnClickListener { showDownloadDialog() }
         binding.btnGetAllSupervisors.setOnClickListener { showSupervisorsDialog() }
+        binding.btnGetAllSupervisorsTracking.setOnClickListener {
+            trackingViewModel.getAllSupervisorsTracking()
+        }
+
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            trackingViewModel.supervisorHistoryState.collectLatest { st ->
+                when (st) {
+                    is TrackingViewModel.SupervisorHistoryState.Loading -> setLoading(true)
+                    is TrackingViewModel.SupervisorHistoryState.Success -> {
+                        setLoading(false)
+                        showSupervisorHistoryDialog(st.data)
+                    }
+                    is TrackingViewModel.SupervisorHistoryState.Error -> {
+                        setLoading(false)
+                        Snackbar.make(binding.root, st.message, Snackbar.LENGTH_LONG).show()
+                    }
+                    else -> {}
+                }
+            }
+        }
+
+
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            trackingViewModel.allSupervisorsTrackingState.collectLatest { st ->
+                when (st) {
+                    is TrackingViewModel.AllSupervisorsTrackingState.Idle -> {}
+                    is TrackingViewModel.AllSupervisorsTrackingState.Loading -> setLoading(true)
+                    is TrackingViewModel.AllSupervisorsTrackingState.Success -> {
+                        setLoading(false)
+                        showTrackingDialog(st.data)
+                    }
+                    is TrackingViewModel.AllSupervisorsTrackingState.Error -> {
+                        setLoading(false)
+                        Snackbar.make(binding.root, st.message, Snackbar.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
+
+
+        //Observer fcm token upload result
+        viewLifecycleOwner.lifecycleScope.launch {
+            trackingViewModel.registerState.collectLatest { st ->
+                when (st) {
+
+                    is TrackingViewModel.RegisterState.Loading -> {
+                        Log.d("FCM", "Uploading token...")
+                    }
+
+                    is TrackingViewModel.RegisterState.Success -> {
+                        Snackbar.make(binding.root, "Device registered for notifications", Snackbar.LENGTH_SHORT).show()
+                        trackingViewModel.resetState()
+                    }
+
+                    is TrackingViewModel.RegisterState.Error -> {
+                        Snackbar.make(binding.root, "FCM Registration Failed: ${st.message}", Snackbar.LENGTH_LONG).show()
+                        trackingViewModel.resetState()
+                    }
+                    else -> {}
+                }
+            }
+        }
+
 
         // ---- Observe Dashboard ----
         viewLifecycleOwner.lifecycleScope.launch {
@@ -125,6 +207,12 @@ class AdminDashboardFragment : Fragment() {
         }
 
         viewModel.loadDashboard()
+
+        val token = TokenManager.getFcmToken()
+        if (!token.isNullOrBlank()) {
+            trackingViewModel.registerFcmToken(token)
+        }
+
     }
 
     // =====================================
@@ -194,6 +282,24 @@ class AdminDashboardFragment : Fragment() {
     // =====================================
     // Supervisors Dialog (Search)
     // =====================================
+
+    private fun showHoursDialog(supervisorId: String) {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_hours_input, null)
+        val etHours = dialogView.findViewById<TextInputEditText>(R.id.etHours)
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Enter Hours Back")
+            .setView(dialogView)
+            .setPositiveButton("Fetch") { _, _ ->
+                val hours = etHours.text?.toString()?.trim()?.toIntOrNull() ?: 24
+                trackingViewModel.fetchSupervisorHistory(supervisorId, hours)
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+
+
     private fun showSupervisorsDialog() {
         val dialogView = layoutInflater.inflate(R.layout.dialog_supervisors_list, null)
         val rv = dialogView.findViewById<RecyclerView>(R.id.rvSupervisors)
@@ -201,7 +307,12 @@ class AdminDashboardFragment : Fragment() {
         val tvError = dialogView.findViewById<TextView>(R.id.tvError)
         val etAreaCity = dialogView.findViewById<TextInputEditText>(R.id.etAreaCity)
 
-        val adapter = SupervisorAdapter()
+        val adapter = SupervisorAdapter { selectedSupervisor ->
+            supervisorsDialog?.dismiss()  // Close list
+
+            showHoursDialog(selectedSupervisor.id)  // 👉 New hours dialog
+        }
+
         rv.layoutManager = LinearLayoutManager(requireContext())
         rv.adapter = adapter
         rv.addItemDecoration(DividerItemDecoration(requireContext(), DividerItemDecoration.VERTICAL))
@@ -333,6 +444,39 @@ class AdminDashboardFragment : Fragment() {
         binding.root.alpha = if (loading) 0.6f else 1f
         binding.progressBar.isVisible = loading
     }
+
+    private fun showTrackingDialog(data: AllSupervisorsTrackingResponse) {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_supervisor_tracking, null)
+        val rvList = dialogView.findViewById<RecyclerView>(R.id.rvSupervisorTracking)
+        val progressBar = dialogView.findViewById<ProgressBar>(R.id.progressBarTracking)
+
+        progressBar.isVisible = false
+
+        rvList.layoutManager = LinearLayoutManager(requireContext())
+        rvList.adapter = SupervisorTrackingAdapter(data.supervisors)
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Real-time Supervisor Tracking (${data.total_supervisors})")
+            .setView(dialogView)
+            .setPositiveButton("Close", null)
+            .show()
+    }
+
+    private fun showSupervisorHistoryDialog(data: SupervisorHistoryResponse) {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_supervisor_history, null)
+        val rv = dialogView.findViewById<RecyclerView>(R.id.rvHistory)
+
+        rv.layoutManager = LinearLayoutManager(requireContext())
+        rv.adapter = SupervisorHistoryAdapter(data.locationHistory)
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("${data.supervisor.name} (Last ${data.hoursBack} hrs)")
+            .setView(dialogView)
+            .setPositiveButton("Close", null)
+            .show()
+    }
+
+
 
     override fun onDestroyView() {
         _binding = null

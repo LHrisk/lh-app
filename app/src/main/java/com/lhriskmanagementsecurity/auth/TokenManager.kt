@@ -13,45 +13,53 @@ object TokenManager {
 
     private lateinit var appCtx: Context
 
+    // ✅ Fix: prefs getter
+    private val prefs get() =
+        appCtx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
     fun init(context: Context) {
         appCtx = context.applicationContext
     }
 
     fun saveTokens(access: String?, refresh: String? = null) {
         if (!::appCtx.isInitialized) return
-        val sp = appCtx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        sp.edit().putString(KEY_ACCESS, access).apply()
-        if (refresh != null) sp.edit().putString(KEY_REFRESH, refresh).apply()
+        prefs.edit().putString(KEY_ACCESS, access).apply()
+        if (refresh != null) prefs.edit().putString(KEY_REFRESH, refresh).apply()
+
         Log.d("TokenManager", "Tokens saved. access=${access?.take(12)}...")
     }
 
+    // ---------- FCM TOKEN ----------
+    fun saveFcmToken(token: String) {
+        prefs.edit().putString("fcm_token", token).apply()
+    }
+
+    fun getFcmToken(): String? {
+        return prefs.getString("fcm_token", null)
+    }
+
+    // ---------- ACCESS / REFRESH ----------
     fun getAccessToken(): String? {
         if (!::appCtx.isInitialized) return null
-        return appCtx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY_ACCESS, null)
+        return prefs.getString(KEY_ACCESS, null)
     }
 
     fun getRefreshToken(): String? {
         if (!::appCtx.isInitialized) return null
-        return appCtx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY_REFRESH, null)
+        return prefs.getString(KEY_REFRESH, null)
     }
 
     // ---------- ROLES ----------
     fun saveRoles(roles: List<String>) {
         if (!::appCtx.isInitialized) return
         val csv = roles.joinToString(",") { it.trim() }
-        appCtx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit()
-            .putString(KEY_ROLES, csv)
-            .apply()
+        prefs.edit().putString(KEY_ROLES, csv).apply()
         Log.d("TokenManager", "Roles saved: $csv")
     }
 
     fun getRoles(): List<String> {
         if (!::appCtx.isInitialized) return emptyList()
-        val csv = appCtx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY_ROLES, null)
+        val csv = prefs.getString(KEY_ROLES, null)
         return csv?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
     }
 
@@ -62,11 +70,12 @@ object TokenManager {
 
     fun getPrimaryRole(): String? = getRoles().firstOrNull()
 
-    /** Try to read roles from JWT claims: roles/role/authorities */
+    // Extract roles from JWT
     fun extractRolesFromAccessToken(access: String): List<String> {
         return try {
             val parts = access.split(".")
             if (parts.size < 2) return emptyList()
+
             val payloadJson = String(Base64.decode(parts[1], Base64.URL_SAFE or Base64.NO_WRAP))
             val payload = JSONObject(payloadJson)
 
@@ -91,7 +100,7 @@ object TokenManager {
 
     fun clear() {
         if (!::appCtx.isInitialized) return
-        appCtx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        prefs.edit().clear().apply()
         Log.d("TokenManager", "Tokens cleared.")
     }
 }

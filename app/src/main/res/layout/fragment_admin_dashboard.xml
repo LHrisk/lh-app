@@ -90,6 +90,30 @@
                 android:background="@drawable/bg_button"/>
         </LinearLayout>
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:weightSum="2"
+            android:gravity="center"
+            android:layout_marginTop="@dimen/_12dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btnGetAllSupervisorsTracking"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:paddingVertical="@dimen/_10dp"
+                android:layout_marginStart="8dp"
+                android:paddingHorizontal="@dimen/_20dp"
+                android:text="Track All Field Officer"
+                android:textSize="@dimen/_14sp"
+                android:gravity="center"
+                android:textStyle="bold"
+                android:textColor="@color/white"
+                android:background="@drawable/bg_button"/>
+        </LinearLayout>
+
         <!-- Stats row -->
         <LinearLayout
             android:id="@+id/statsRow"
